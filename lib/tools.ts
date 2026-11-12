@@ -11,6 +11,14 @@ export interface Tool {
   seoSubject: string
   ctaText: string
   ctaDescription: string
+  /**
+   * Signup nudge shown right under the tool's editor (see InlineSignupPrompt).
+   * Written to someone who just used the tool: plain and conversational, one
+   * or two short sentences, no em dashes. Don't refer to "this" output on a
+   * tool that starts empty (opengraph-preview has no sample). Claims must be
+   * ones the bottom CTA (ctaDescription) or Jamdesk's own docs already make.
+   */
+  inlinePrompt: string
   /** True when the tool calls a Jamdesk API route instead of running fully client-side. Drives the hero badge and OpenSourceNote copy. */
   serverSide?: boolean
   /** Optional explicit ordering for the Related Tools section. If omitted, falls back to prefix-based grouping. */
@@ -55,7 +63,9 @@ export const tools: Tool[] = [
       'Format and beautify MDX files online. Free, open source, client-side. Handles frontmatter, JSX components, and markdown.',
     seoSubject: 'The MDX Formatter',
     ctaText: 'Deploy formatted MDX as live docs',
-    ctaDescription: 'Jamdesk formats your MDX automatically when you deploy.',
+    ctaDescription: 'Push your MDX to Jamdesk and it goes live as a docs site.',
+    inlinePrompt:
+      'Jamdesk publishes MDX like this as a docs site and checks the syntax on every deploy.',
     llmsFacts: [
       'Uses Prettier 3.x with the official MDX parser.',
       'Handles frontmatter, JSX components, and Markdown in a single pass.',
@@ -75,6 +85,8 @@ export const tools: Tool[] = [
     ctaText: 'Validate MDX on every deploy',
     ctaDescription:
       'Jamdesk validates your MDX automatically, so broken docs never ship.',
+    inlinePrompt:
+      "A broken tag fails the Jamdesk build, so it doesn't reach your live docs.",
     llmsFacts: [
       'Uses the remark-mdx parser — the same parser as Next.js, Docusaurus, and Astro.',
       'If a file passes validation here, it compiles in your project.',
@@ -92,8 +104,9 @@ export const tools: Tool[] = [
       'Preview rendered MDX output online with live updating. See how your MDX looks with component stubs. Free, open source, client-side.',
     seoSubject: 'The MDX Viewer',
     ctaText: 'See this on a real docs site',
-    ctaDescription:
-      'Jamdesk renders your MDX as beautiful documentation.',
+    ctaDescription: 'Jamdesk turns MDX files into a hosted docs site.',
+    inlinePrompt:
+      'This is a plain preview. Jamdesk publishes the same MDX as a full, styled docs site.',
     llmsFacts: [
       'Renders a live preview of MDX with JSX components shown as labeled stubs.',
       'No component implementations needed — preview structure without your component library.',
@@ -112,6 +125,8 @@ export const tools: Tool[] = [
     seoSubject: 'The MDX to Markdown converter',
     ctaText: 'Jamdesk supports MDX natively',
     ctaDescription: 'No conversion needed. Jamdesk renders MDX as-is.',
+    inlinePrompt:
+      "If you're converting because your docs tool can't read MDX, Jamdesk reads it as-is.",
     relatedSlugs: ['markdown-to-html', 'mdx-validator', 'mdx-viewer'],
     llmsFacts: [
       'Strips JSX components, imports, and exports while preserving Markdown content.',
@@ -132,6 +147,8 @@ export const tools: Tool[] = [
     ctaText: 'Publish converted MDX as live docs',
     ctaDescription:
       'Jamdesk renders MDX natively — no further conversion needed.',
+    inlinePrompt:
+      "Moving off an old docs site? Jamdesk can host these pages once you've tidied up the MDX.",
     relatedSlugs: ['mdx-to-markdown', 'markdown-to-html', 'mdx-formatter'],
     llmsFacts: [
       'Uses rehype-parse + rehype-remark to convert HTML to MDX-ready Markdown.',
@@ -152,7 +169,9 @@ export const tools: Tool[] = [
     seoSubject: 'The Markdown to HTML converter',
     ctaText: 'Publish Markdown as live documentation',
     ctaDescription:
-      'Jamdesk turns your Markdown and MDX into beautiful docs sites automatically.',
+      'Jamdesk turns your Markdown and MDX files into a docs site.',
+    inlinePrompt:
+      'Jamdesk turns a folder of Markdown or MDX files into a docs site, no HTML step needed.',
     relatedSlugs: ['mdx-to-markdown', 'markdown-table-generator', 'mdx-viewer'],
     llmsFacts: [
       'Uses remark-rehype to produce clean, semantic HTML5.',
@@ -173,6 +192,8 @@ export const tools: Tool[] = [
     ctaText: 'YAML frontmatter powers your docs',
     ctaDescription:
       'Jamdesk validates frontmatter automatically when you deploy documentation.',
+    inlinePrompt:
+      'Writing YAML frontmatter for docs? Jamdesk checks it on every deploy before anything goes live.',
     llmsFacts: [
       'Catches duplicate keys at any nesting level (yaml package strict mode).',
       'Flags tabs in indentation; YAML requires spaces.',
@@ -193,6 +214,8 @@ export const tools: Tool[] = [
     ctaText: 'Config files power your docs',
     ctaDescription:
       'Jamdesk handles JSON and YAML configuration natively.',
+    inlinePrompt:
+      'Jamdesk sites keep config in one docs.json file, with YAML frontmatter on each page.',
     llmsFacts: [
       'Bidirectional: JSON to YAML and YAML to JSON.',
       'Lossless for standard types (string, number, boolean, array, object).',
@@ -213,6 +236,8 @@ export const tools: Tool[] = [
     ctaText: 'Tables look great in Jamdesk docs',
     ctaDescription:
       'Jamdesk renders Markdown tables with responsive styling and dark mode support.',
+    inlinePrompt:
+      "Paste this table into a Jamdesk docs page and it's styled for dark mode and small screens.",
     llmsFacts: [
       'Accepts CSV (comma-separated) or TSV (tab-separated) input.',
       'Pipe characters in cells are escaped automatically.',
@@ -232,7 +257,9 @@ export const tools: Tool[] = [
     seoSubject: 'The Mermaid Editor',
     ctaText: 'Mermaid renders natively in Jamdesk docs',
     ctaDescription:
-      'Jamdesk builds Mermaid code blocks into SVG diagrams at build time.',
+      'Put Mermaid code blocks in your docs and Jamdesk renders the diagrams on the page.',
+    inlinePrompt:
+      'Put this in a mermaid code block in Jamdesk docs and it renders there, no image export needed.',
     llmsFacts: [
       'Live preview updates as you type, with light and dark theme toggle.',
       'Supports flowcharts, sequence diagrams, timelines, pie charts, and every other Mermaid diagram type.',
@@ -249,9 +276,11 @@ export const tools: Tool[] = [
     seoDescription:
       'Preview how any URL looks when shared on X, LinkedIn, Slack, Discord, and more. Validate Open Graph tags, check image dimensions, and fix issues. Free.',
     seoSubject: 'The OpenGraph Preview tool',
-    ctaText: 'Docs with perfect social cards',
+    ctaText: 'Social cards for every docs page',
     ctaDescription:
       'Jamdesk generates Open Graph metadata and social images for every docs page automatically.',
+    inlinePrompt:
+      "Jamdesk makes a social card for every docs page, so you don't set the tags by hand.",
     serverSide: true,
     llmsFacts: [
       'Previews share cards for X, Facebook, LinkedIn, Slack, Discord, WhatsApp, iMessage, and Google.',

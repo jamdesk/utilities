@@ -4,6 +4,7 @@ import { getToolBySlug, getToolFaqs, LAST_REVIEWED, getRelatedTools } from '@/li
 import { toolSeoContent } from '@/lib/tool-seo-content'
 import { FaqSection } from '@/components/seo/FaqSection'
 import { ConversionCta } from '@/components/seo/ConversionCta'
+import { InlineSignupPrompt } from '@/components/seo/InlineSignupPrompt'
 import { OpenSourceNote } from '@/components/seo/OpenSourceNote'
 import { ToolEditor } from '@/components/tools/ToolEditor'
 import { REPO_URL } from '@/lib/site'
@@ -62,6 +63,7 @@ export default async function ToolPage({
       {/* Editor — wider container, tighter padding on mobile */}
       <section className="mx-auto max-w-7xl px-2 pb-8 sm:px-6 sm:pb-12">
         <ToolEditor slug={slug} />
+        <InlineSignupPrompt text={tool.inlinePrompt} toolSlug={tool.slug} />
       </section>
 
       {/* How-to section */}

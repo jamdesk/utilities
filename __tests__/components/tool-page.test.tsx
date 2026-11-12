@@ -64,14 +64,14 @@ describe('ConversionCta', async () => {
     render(
       <ConversionCta
         text="Deploy formatted MDX as live docs"
-        description="Jamdesk formats your MDX automatically when you deploy."
+        description="Push your MDX to Jamdesk and it goes live as a docs site."
       />
     )
     expect(
       screen.getByText('Deploy formatted MDX as live docs')
     ).toBeDefined()
     expect(
-      screen.getByText(/Jamdesk formats your MDX automatically/)
+      screen.getByText(/Push your MDX to Jamdesk/)
     ).toBeDefined()
   })
 })

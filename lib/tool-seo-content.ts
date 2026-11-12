@@ -457,7 +457,7 @@ export const toolSeoContent: Record<string, ToolSeoContent> = {
       {
         question: 'Can I use these diagrams in my documentation?',
         answer:
-          'Yes. Copy the Mermaid source into any platform that renders Mermaid code blocks — GitHub, GitLab, Notion, Obsidian, or a docs platform. Jamdesk renders mermaid fenced code blocks as SVG at build time, so the same source works in your docs unchanged.',
+          'Yes. Copy the Mermaid source into any platform that renders Mermaid code blocks — GitHub, GitLab, Notion, Obsidian, or a docs platform. Jamdesk renders mermaid fenced code blocks as diagrams on the page, so the same source works in your docs unchanged.',
       },
     ],
   },

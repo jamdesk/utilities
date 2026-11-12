@@ -1,7 +1,4 @@
-'use client'
-
-import { trackEvent } from '@/lib/analytics'
-import { signupUrlFromTool } from '@/lib/site'
+import { SignupLink } from '@/components/seo/SignupLink'
 
 interface ConversionCtaProps {
   text: string
@@ -15,11 +12,10 @@ export function ConversionCta({
   toolSlug,
 }: ConversionCtaProps) {
   return (
-    <a
-      href={signupUrlFromTool(toolSlug)}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => trackEvent('CTA Click', { tool: toolSlug ?? text })}
+    <SignupLink
+      toolSlug={toolSlug}
+      label={text}
+      placement="bottom"
       className="group block rounded-xl border border-primary/20 bg-gradient-to-r from-primary/[0.04] to-transparent p-6 shadow-[0_2px_16px_rgba(0,0,0,0.06)] transition-all hover:border-primary/40 hover:shadow-[0_8px_32px_rgba(255,54,33,0.08)]"
     >
       <p className="mb-1.5 text-lg font-semibold text-foreground">{text}</p>
@@ -43,6 +39,6 @@ export function ConversionCta({
           </svg>
         </span>
       </p>
-    </a>
+    </SignupLink>
   )
 }
