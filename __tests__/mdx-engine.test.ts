@@ -186,3 +186,59 @@ describe('stripMdxToMarkdown — stripFrontmatter option', () => {
     expect(result).toContain('# Hello')
   })
 })
+
+describe('GitHub-Flavored Markdown', () => {
+  const table = '| Category | Item | Price |\n| --- | --- | ---: |\n| Fruit | Apple | $1.00 |'
+
+  // Regression: the MDX Viewer previewed this table as plain text on
+  // 2026-12-09 because parseMdxToAst ran without remark-gfm.
+  it('parseMdxToAst produces a table node for a pipe table', async () => {
+    const ast = await parseMdxToAst(table)
+    const node = ast.children[0]
+    expect(node.type).toBe('table')
+    if (node.type !== 'table') throw new Error('expected table')
+    expect(node.align).toEqual([null, null, 'right'])
+    expect(node.children).toHaveLength(2)
+  })
+
+  it('parseMdxToAst parses strikethrough and task lists', async () => {
+    const ast = await parseMdxToAst('~~gone~~\n\n- [x] done')
+    const para = ast.children[0]
+    expect(para.type === 'paragraph' && para.children[0].type).toBe('delete')
+    const list = ast.children[1]
+    expect(list.type === 'list' && list.children[0].checked).toBe(true)
+  })
+
+  it('stripMdxToMarkdown keeps task lists and strikethrough unescaped', async () => {
+    const result = await stripMdxToMarkdown('<Note>\n\n- [ ] todo\n- [x] done\n\n~~gone~~\n\n</Note>')
+    expect(result).toContain('[ ] todo')
+    expect(result).toContain('[x] done')
+    expect(result).toContain('~~gone~~')
+    expect(result).not.toContain('\\[')
+    expect(result).not.toContain('\\~')
+  })
+
+  it('stripMdxToMarkdown keeps a pipe table', async () => {
+    const result = await stripMdxToMarkdown(table)
+    expect(result).toMatch(/\| Category \| Item\s*\| Price \|/)
+    expect(result).toMatch(/\| -+ \| -+ \| -+: \|/)
+  })
+
+  it('stripMdxToMarkdown leaves bare URLs and emails as plain text', async () => {
+    const input = 'See https://example.com, www.example.com and me@example.com.'
+    expect((await stripMdxToMarkdown(input)).trim()).toBe(input)
+    expect((await stripMdxToMarkdown(input, { stripFrontmatter: true })).trim()).toBe(input)
+  })
+
+  it('stripMdxToMarkdown keeps explicit links', async () => {
+    // `<https://…>` autolinks aren't valid MDX (the `<` starts JSX), so only [text](url)
+    const result = await stripMdxToMarkdown('[Docs](https://example.com) and [https://jamdesk.com](https://jamdesk.com)')
+    expect(result).toContain('[Docs](https://example.com)')
+    expect(result).toContain('[https://jamdesk.com](https://jamdesk.com)')
+  })
+
+  it('stripMdxToMarkdown keeps links intact when the input starts with a BOM', async () => {
+    const result = await stripMdxToMarkdown('\uFEFF[Docs](https://a.com) and https://b.com')
+    expect(result.trim()).toBe('[Docs](https://a.com) and https://b.com')
+  })
+})

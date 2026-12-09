@@ -47,4 +47,34 @@ describe('md-to-html-engine', () => {
     const result = await convertMdToHtml('')
     expect(result.trim()).toBe('')
   })
+
+  describe('GitHub-Flavored Markdown', () => {
+    // Regression: on 2026-12-09 the live tool turned this table into
+    // `<p>| Category | Item | Price |…</p>` because GFM was off.
+    it('converts a pipe table into a <table>', async () => {
+      const md = '| Category | Item | Price |\n| --- | --- | ---: |\n| Fruit | Apple | $1.00 |'
+      const result = await convertMdToHtml(md)
+      expect(result).toContain('<table>')
+      expect(result).toContain('<th>Category</th>')
+      expect(result).toContain('<td>Apple</td>')
+      expect(result).toContain('<td align="right">$1.00</td>')
+      expect(result).not.toContain('<p>|')
+    })
+
+    it('converts strikethrough', async () => {
+      const result = await convertMdToHtml('~~old~~ new')
+      expect(result).toContain('<del>old</del>')
+    })
+
+    it('converts task list items into checkboxes', async () => {
+      const result = await convertMdToHtml('- [ ] todo\n- [x] done')
+      expect(result).toContain('<input type="checkbox" disabled>')
+      expect(result).toContain('<input type="checkbox" checked disabled>')
+    })
+
+    it('autolinks bare URLs', async () => {
+      const result = await convertMdToHtml('See https://jamdesk.com today')
+      expect(result).toContain('<a href="https://jamdesk.com">https://jamdesk.com</a>')
+    })
+  })
 })

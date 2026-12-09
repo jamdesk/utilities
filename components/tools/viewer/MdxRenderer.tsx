@@ -1,4 +1,4 @@
-import type { Root, RootContent, PhrasingContent } from 'mdast'
+import type { Root, RootContent, PhrasingContent, Table, TableRow } from 'mdast'
 import { ComponentStub } from './ComponentStub'
 
 /** Block javascript: and data: URIs to prevent XSS in rendered previews */
@@ -85,10 +85,50 @@ function AstNode({ node }: { node: RootContent | PhrasingContent }) {
       )
 
     case 'listItem':
+      // GFM task list item: `checked` is true/false, null/undefined for a plain item
+      if (typeof node.checked === 'boolean') {
+        return (
+          // Bullets give way to the checkbox; ordered lists keep their numbers
+          <li className="my-0.5 [ul>&]:list-none [&>p:first-of-type]:inline">
+            <input
+              type="checkbox"
+              checked={node.checked}
+              disabled
+              readOnly
+              aria-label={node.checked ? 'Completed task' : 'Open task'}
+              className="mr-2 align-middle accent-[#7c3aed] [ul>li>&]:-ml-5"
+            />
+            {renderChildren(node.children)}
+          </li>
+        )
+      }
       return (
         <li className="my-0.5">
           {renderChildren(node.children)}
         </li>
+      )
+
+    case 'table':
+      return <GfmTable node={node} />
+
+    case 'delete':
+      return (
+        <del className="text-[#6b6b78]">
+          {renderChildren(node.children)}
+        </del>
+      )
+
+    case 'footnoteReference':
+      return (
+        <sup className="text-[#a78bfa]">[{node.label ?? node.identifier}]</sup>
+      )
+
+    case 'footnoteDefinition':
+      return (
+        <div className="my-2 flex gap-2 text-sm text-[#6b6b78]">
+          <span className="text-[#a78bfa]">[{node.label ?? node.identifier}]</span>
+          <div>{renderChildren(node.children)}</div>
+        </div>
       )
 
     case 'code':
@@ -201,6 +241,46 @@ function AstNode({ node }: { node: RootContent | PhrasingContent }) {
       return null
     }
   }
+}
+
+const ALIGN_CLASS = { left: 'text-left', center: 'text-center', right: 'text-right' } as const
+
+/** GFM pipe table. The first row is the header row, as in GitHub's rendering. */
+function GfmTable({ node }: { node: Table }) {
+  const [head, ...body] = node.children
+  // Rows render as many cells as the header has, padding short rows and
+  // dropping extras, the same as GitHub and the Markdown to HTML tool
+  const columns = head?.children.length ?? 0
+  const renderRow = (row: TableRow, header: boolean, key?: number) => {
+    const Cell = header ? 'th' : 'td'
+    const tone = header ? 'bg-[#0f0d17] font-semibold text-[#e0e0e4]' : 'text-[#c0bdd0]'
+    return (
+      <tr key={key}>
+        {Array.from({ length: columns }, (_, i) => {
+          const cell = row.children[i]
+          // th centers by default; unaligned columns read left like GitHub
+          const align = node.align?.[i]
+          return (
+            <Cell
+              key={i}
+              scope={header ? 'col' : undefined}
+              className={`border border-[#2a2640] px-3 py-1.5 ${align ? ALIGN_CLASS[align] : 'text-left'} ${tone}`}
+            >
+              {cell && renderChildren(cell.children)}
+            </Cell>
+          )
+        })}
+      </tr>
+    )
+  }
+  return (
+    <div className="my-3 overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
+        {head && <thead>{renderRow(head, true)}</thead>}
+        {body.length > 0 && <tbody>{body.map((row, i) => renderRow(row, false, i))}</tbody>}
+      </table>
+    </div>
+  )
 }
 
 interface MdxRendererProps {
