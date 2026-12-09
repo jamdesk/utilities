@@ -1,6 +1,7 @@
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkMdx from 'remark-mdx'
+import remarkGfm from 'remark-gfm'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkStringify from 'remark-stringify'
 import type { Root, RootContent } from 'mdast'
@@ -65,11 +66,14 @@ function remarkStripMdx() {
   }
 }
 
+// GFM (tables, strikethrough, task lists, autolinks) is on everywhere because
+// MDX sites, Jamdesk included, render it: without it the viewer showed tables as
+// plain text and mdx-to-markdown escaped `- [ ]` and `~~` in its output.
 // Cached pipelines — unified processors are frozen after first use,
 // but parse() and process() handle that correctly.
-const baseProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkFrontmatter)
-const validateProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkFrontmatter).use(remarkStringify)
-const stripProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkFrontmatter).use(remarkStripMdx).use(remarkStringify)
+const baseProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter)
+const validateProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter).use(remarkStringify)
+const stripProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter).use(remarkStripMdx).use(remarkStringify)
 
 /**
  * Parse MDX content into an AST tree.
@@ -134,6 +138,7 @@ export async function stripMdxToMarkdown(
     const processor = unified()
       .use(remarkParse)
       .use(remarkMdx)
+      .use(remarkGfm)
       .use(remarkFrontmatter)
       .use(remarkStripMdx)
       .use(remarkStripFrontmatter)

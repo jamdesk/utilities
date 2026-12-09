@@ -1,6 +1,7 @@
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkFrontmatter from 'remark-frontmatter'
+import remarkGfm from 'remark-gfm'
 import remarkRehype from 'remark-rehype'
 import rehypeStringify from 'rehype-stringify'
 import { visit, SKIP } from 'unist-util-visit'
@@ -40,6 +41,9 @@ export async function convertMdToHtml(
 ): Promise<string> {
   const processor = unified()
     .use(remarkParse)
+    // GFM so pipe tables, ~~strikethrough~~, task lists and bare URLs convert
+    // the way GitHub renders them, instead of falling through as paragraphs.
+    .use(remarkGfm)
     .use(remarkFrontmatter, ['yaml'])
 
   if (options.stripFrontmatter) {
