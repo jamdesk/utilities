@@ -52,4 +52,12 @@ describe('MdxRenderer — GitHub-Flavored Markdown', () => {
     const { container } = await renderMdx('See https://jamdesk.com today')
     expect(container.querySelector('a')?.getAttribute('href')).toBe('https://jamdesk.com')
   })
+
+  it('pads short rows and drops extra cells to match the header', async () => {
+    const { container } = await renderMdx('| a | b | c |\n| - | - | - |\n| 1 |\n| 1 | 2 | 3 | 4 |')
+    const rows = container.querySelectorAll('tbody tr')
+    expect(rows[0].querySelectorAll('td')).toHaveLength(3)
+    expect(rows[1].querySelectorAll('td')).toHaveLength(3)
+    expect(container.textContent).not.toContain('4')
+  })
 })

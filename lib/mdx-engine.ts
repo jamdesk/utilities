@@ -66,14 +66,51 @@ function remarkStripMdx() {
   }
 }
 
+/**
+ * Remark plugin that turns GFM literal autolinks (a bare `https://…`, `www.…`
+ * or email) back into their verbatim source. remark-gfm parses them as links,
+ * and remark-stringify would write each one out as `[url](url)`, so MDX to
+ * Markdown would rewrite every bare URL in the input. Explicit `[text](url)`
+ * links start with `[` in the source and are kept.
+ *
+ * The replacement is an `html` node, not `text`: GFM's stringify escapes `:`,
+ * `.` and `@` in text (`https\://`) so it can't re-parse as an autolink.
+ */
+function remarkUnlinkAutolinkLiterals() {
+  return (tree: Root, file: { value: unknown }) => {
+    // micromark drops a leading BOM, so node offsets don't count it
+    const source = String(file.value).replace(/^\uFEFF/, '')
+    visit(tree, 'link', (node, index, parent) => {
+      if (!parent || typeof index !== 'number') return
+      const start = node.position?.start.offset
+      const end = node.position?.end.offset
+      if (start === undefined || end === undefined || source[start] === '[') return
+      const raw = source.slice(start, end)
+      parent.children.splice(index, 1, { type: 'html', value: raw })
+      return [SKIP, index]
+    })
+  }
+}
+
 // GFM (tables, strikethrough, task lists, autolinks) is on everywhere because
-// MDX sites, Jamdesk included, render it: without it the viewer showed tables as
-// plain text and mdx-to-markdown escaped `- [ ]` and `~~` in its output.
+// MDX sites, Jamdesk included, render it: without it the viewer showed tables
+// as plain text and mdx-to-markdown escaped `- [ ]` and `~~` in its output.
+const mdxParser = () =>
+  unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter)
+
 // Cached pipelines — unified processors are frozen after first use,
 // but parse() and process() handle that correctly.
-const baseProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter)
-const validateProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter).use(remarkStringify)
-const stripProcessor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter).use(remarkStripMdx).use(remarkStringify)
+const baseProcessor = mdxParser()
+const validateProcessor = mdxParser().use(remarkStringify)
+const stripProcessor = mdxParser()
+  .use(remarkStripMdx)
+  .use(remarkUnlinkAutolinkLiterals)
+  .use(remarkStringify)
+const stripWithFrontmatterProcessor = mdxParser()
+  .use(remarkStripMdx)
+  .use(remarkUnlinkAutolinkLiterals)
+  .use(remarkStripFrontmatter)
+  .use(remarkStringify)
 
 /**
  * Parse MDX content into an AST tree.
@@ -134,19 +171,8 @@ export async function stripMdxToMarkdown(
   input: string,
   options?: { stripFrontmatter?: boolean }
 ): Promise<string> {
-  if (options?.stripFrontmatter) {
-    const processor = unified()
-      .use(remarkParse)
-      .use(remarkMdx)
-      .use(remarkGfm)
-      .use(remarkFrontmatter)
-      .use(remarkStripMdx)
-      .use(remarkStripFrontmatter)
-      .use(remarkStringify)
-    const file = await processor.process(input)
-    return String(file)
-  }
-  const file = await stripProcessor.process(input)
+  const processor = options?.stripFrontmatter ? stripWithFrontmatterProcessor : stripProcessor
+  const file = await processor.process(input)
   return String(file)
 }
 

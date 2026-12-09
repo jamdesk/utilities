@@ -223,4 +223,22 @@ describe('GitHub-Flavored Markdown', () => {
     expect(result).toMatch(/\| Category \| Item\s*\| Price \|/)
     expect(result).toMatch(/\| -+ \| -+ \| -+: \|/)
   })
+
+  it('stripMdxToMarkdown leaves bare URLs and emails as plain text', async () => {
+    const input = 'See https://example.com, www.example.com and me@example.com.'
+    expect((await stripMdxToMarkdown(input)).trim()).toBe(input)
+    expect((await stripMdxToMarkdown(input, { stripFrontmatter: true })).trim()).toBe(input)
+  })
+
+  it('stripMdxToMarkdown keeps explicit links', async () => {
+    // `<https://…>` autolinks aren't valid MDX (the `<` starts JSX), so only [text](url)
+    const result = await stripMdxToMarkdown('[Docs](https://example.com) and [https://jamdesk.com](https://jamdesk.com)')
+    expect(result).toContain('[Docs](https://example.com)')
+    expect(result).toContain('[https://jamdesk.com](https://jamdesk.com)')
+  })
+
+  it('stripMdxToMarkdown keeps links intact when the input starts with a BOM', async () => {
+    const result = await stripMdxToMarkdown('\uFEFF[Docs](https://a.com) and https://b.com')
+    expect(result.trim()).toBe('[Docs](https://a.com) and https://b.com')
+  })
 })
